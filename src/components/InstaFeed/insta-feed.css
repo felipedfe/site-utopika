@@ -38,10 +38,35 @@
   padding: 0.5rem;
 }
 
+.instafeed--media-wrapper a {
+  position: relative;
+  display: block;
+  height: 100%;
+}
+
 .instafeed--media {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.instafeed--play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding-left: 0.15rem; /* compensa o triângulo pra parecer centralizado */
+  border-radius: 50%;
+  background-color: var(--blue);
+  color: #fff;
+  font-size: 1.5rem;
+  pointer-events: none;
 }
 
 @media all and (max-width: 1024px) {

@@ -111,7 +111,12 @@ import React, { useEffect, useState, useContext } from 'react';
 import myContext from '../../context/myContext';
 import { textLanguages as textOptions } from '../../data/languages';
 import { AiOutlineInstagram as InstagramIcon } from 'react-icons/ai';
+import { BsPlayFill as PlayIcon } from 'react-icons/bs';
 import './insta-feed.css';
+
+// O Instagram bloqueia os vídeos fora do domínio dele (cross-origin-resource-policy: same-origin),
+// então nos posts de vídeo mostramos a capa (thumbnail_url) com um ícone de play.
+const getImageUrl = (item) => (item.media_type === "VIDEO" ? item.thumbnail_url : item.media_url);
 
 function InstaFeed() {
   const [feed, setFeed] = useState([]);
@@ -141,15 +146,17 @@ function InstaFeed() {
         data.data.map(async (item) => {
           if (item.media_type === "CAROUSEL_ALBUM") {
             // Se for carrossel, busca as imagens dentro dele
-            const carouselUrl = `https://graph.instagram.com/${item.id}?fields=children{media_url,media_type}&access_token=${token}`;
+            const carouselUrl = `https://graph.instagram.com/${item.id}?fields=children{media_url,media_type,thumbnail_url}&access_token=${token}`;
             const carouselResponse = await fetch(carouselUrl);
             const carouselData = await carouselResponse.json();
 
             if (carouselData.children && carouselData.children.data.length > 0) {
+              const firstChild = carouselData.children.data[0];
               return {
                 ...item,
-                media_url: carouselData.children.data[0].media_url, // Pega a primeira imagem do carrossel
-                media_type: carouselData.children.data[0].media_type, // Atualiza o tipo da mídia
+                media_url: firstChild.media_url, // Pega a primeira mídia do carrossel
+                media_type: firstChild.media_type, // Atualiza o tipo da mídia
+                thumbnail_url: firstChild.thumbnail_url, // Capa, caso a primeira mídia seja vídeo
               };
             }
           }
@@ -157,9 +164,16 @@ function InstaFeed() {
         })
       );
 
-      setFeed(processedFeed);
+      // descarta posts sem imagem pra mostrar (ex: vídeo sem capa), pra não deixar buraco no grid
+      setFeed(processedFeed.filter(getImageUrl));
     } catch (error) {
       console.log('Erro ->', error);
+
+      // em desenvolvimento a API não responde, então mostra um feed de mentira pra ver o layout
+      if (process.env.NODE_ENV === 'development') {
+        const { default: mockFeed } = await import('./mockFeed');
+        setFeed(mockFeed.filter(getImageUrl));
+      }
     }
   };
 
@@ -180,12 +194,9 @@ function InstaFeed() {
               {feed.map((item) => (
                 <div key={item.id} className="instafeed--media-wrapper">
                   <a href={item.permalink} target="_blank" rel="noreferrer">
-                    {item.media_type === "IMAGE" ? (
-                      <img className="instafeed--media" alt="" src={item.media_url} />
-                    ) : (
-                      <video className="instafeed--media" muted autoPlay>
-                        <source src={item.media_url} />
-                      </video>
+                    <img className="instafeed--media" alt="" src={getImageUrl(item)} />
+                    {item.media_type === "VIDEO" && (
+                      <span className="instafeed--play" aria-hidden="true"><PlayIcon /></span>
                     )}
                   </a>
                 </div>
